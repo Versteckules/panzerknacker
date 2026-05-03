@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Die Panzerknacker by Versteckules - 8 Levels</title>
+    <style>
+        /* --- TAGESLICHT-MODUS (Heller Stahl & LCD) --- */
+        :root { --dial-rotation: 0deg; }
+        
+        body { 
+            background: radial-gradient(circle at 50% 50%, #ffffff 0%, #d4d4d4 100%); 
+            font-family: 'Courier New', Courier, monospace; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            min-height: 100vh; margin: 0; padding: 10px; color: #222; 
+            user-select: none; box-sizing: border-box; overflow-x: hidden; 
+        }
+
+        .boot-logo { width: 180px; margin-bottom: 20px; border-radius: 15px; box-shadow: 5px 5px 15px rgba(0,0,0,0.2); }
+        h2 { color: #333; letter-spacing: 5px; margin-bottom: 10px; text-shadow: 1px 1px 0px #fff; text-align: center; font-weight: bold; }
+        
+        .screen { display: none; width: 100%; justify-content: center; flex-direction: column; align-items: center; }
+        .screen.active { display: flex; }
+        .game-area { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: flex-start; max-width: 900px; }
+        
+        .vault-panel { 
+            background: linear-gradient(145deg, #ffffff, #e6e6e6); 
+            border-radius: 30px; padding: 30px; 
+            box-shadow: 15px 15px 30px #bebebe, -15px -15px 30px #ffffff; 
+            display: flex; flex-direction: column; align-items: center; border: 2px solid #ccc; 
+            width: 340px; box-sizing: border-box; position: relative; overflow: hidden; 
+        }
+        
+        .lcd { 
+            background-color: #9cb29c; border: 3px solid #555; border-radius: 5px; 
+            padding: 15px; margin-bottom: 10px; width: 100%; box-sizing: border-box; 
+            text-align: center; box-shadow: inset 3px 3px 8px rgba(0,0,0,0.3); 
+            color: #1a1a1a; font-size: 32px; font-weight: bold; letter-spacing: 5px; 
+        }
+        .lcd.error { color: #900; }
+        .lcd-sub { font-size: 14px; color: #333; font-weight: bold; margin-bottom: 15px; text-align: center; width: 100%;}
+
+        .btn { 
+            background: linear-gradient(145deg, #fbfbfb, #d4d4d4); color: #333; 
+            border: 1px solid #bbb; border-radius: 12px; padding: 15px 0; font-size: 20px; font-weight: bold; 
+            box-shadow: 4px 4px 8px #bebebe, -4px -4px 8px #ffffff; cursor: pointer; text-align: center; width: 100%; 
+            display: flex; justify-content: center; align-items: center; box-sizing: border-box;
+        }
+        .btn:active { box-shadow: inset 4px 4px 8px #bebebe; }
+        .control-row { display: flex; gap: 10px; width: 100%; }
+        
+        .note-paper { 
+            background: #fdf8e4; color: #111; padding: 20px; width: 220px; 
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.2); font-family: 'Comic Sans MS', cursive; font-weight: bold; 
+            border-radius: 2px 15px 5px 25px; position: relative; font-size: 14px; border: 1px solid #ebdcb5;
+            margin-top: 20px;
+        }
+        .note-paper::before { 
+            content: ''; position: absolute; top: -10px; left: 50%; transform: translateX(-50%) rotate(-4deg); 
+            width: 60px; height: 20px; background: rgba(255, 255, 255, 0.7); box-shadow: 0 1px 3px rgba(0,0,0,0.2); 
+        }
+
+        /* L1 RAD & STEUERUNG KREUZ */ 
+        .dial-container { position: relative; width: 220px; height: 220px; display: flex; justify-content: center; align-items: center; margin-bottom: 25px;} 
+        .tick-marks { position: absolute; width: 100%; height: 100%; border-radius: 50%; background: repeating-conic-gradient(from -0.5deg, #999 0 1deg, transparent 1deg 10deg); -webkit-mask: radial-gradient(transparent 62%, black 63%); } 
+        
+        .dial-label { position: absolute; color: #111; font-size: 14px; font-weight: bold; background: #e8e8e8; padding: 2px 6px; border-radius: 4px; z-index: 5; box-shadow: 0 0 3px rgba(0,0,0,0.1); } 
+        .label-0 { top: 6px; } .label-90 { right: 6px; } .label-180 { bottom: 6px; } .label-270 { left: 6px; } 
+        
+        .dial-outer { width: 160px; height: 160px; border-radius: 50%; background: linear-gradient(145deg, #e6e6e6, #ffffff); box-shadow: 5px 5px 10px #cccccc, inset 0 0 5px #fff; display: flex; justify-content: center; align-items: center; z-index: 2;} 
+        .dial-inner { width: 120px; height: 120px; border-radius: 50%; background: conic-gradient(from 0deg, #d4d4d4, #f0f0f0, #999, #f0f0f0, #d4d4d4); box-shadow: 0 4px 8px rgba(0,0,0,0.3); transform: rotate(var(--dial-rotation)); transition: transform 0.2s ease-out; position: relative;} 
+        .dial-inner::after { content: ''; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 4px; height: 15px; background-color: #d32f2f; } 
+        
+        .l1-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: auto auto auto auto; gap: 12px; width: 100%; }
+        .btn-up { grid-column: 2; grid-row: 1; background:#e0e0e0; }
+        .btn-left { grid-column: 1; grid-row: 2; }
+        .btn-right { grid-column: 3; grid-row: 2; }
+        .btn-down { grid-column: 2; grid-row: 3; color:#a00; background:#ffdddd; }
+        .btn-open { grid-column: 1 / span 3; grid-row: 4; background:#ddffdd; color:#060; }
+        
+        /* L2 NUMPAD */ 
+        .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; box-sizing: border-box; } 
+        .lcd-log { background-color: #9cb29c; border: 2px solid #555; width: 100%; height: 80px; overflow-y: auto; padding: 10px; box-sizing: border-box; color: #1a1a1a; font-size: 14px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 5px; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);}
+        
+        /* L3 TIMING */ 
+        .timing-container { width: 100%; height: 40px; background: #ddd; border-radius: 20px; position: relative; margin: 30px 0; border: 2px solid #aaa; overflow: hidden; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);} 
+        .target-zone { position: absolute; height: 100%; width: 16%; left: 50%; transform: translateX(-50%); background: rgba(0, 150, 0, 0.3); border-left: 2px solid #008800; border-right: 2px solid #008800; } 
+        .scanner { position: absolute; height: 100%; width: 10px; background: #cc0000; left: 0; box-shadow: 0 0 5px rgba(200,0,0,0.5);} 
+        .led-indicators { display: flex; gap: 10px; justify-content: center; margin-bottom: 10px; } 
+        .led { width: 15px; height: 15px; border-radius: 50%; background: #bbb; box-shadow: inset 1px 1px 3px rgba(0,0,0,0.3); } 
+        .led.on { background: #00cc00; box-shadow: 0 0 8px #00cc00; }
+        
+        /* L4 LOCKPICK */ 
+        .lock-cylinder { display: flex; gap: 15px; width: 100%; height: 100px; background: #e0e0e0; border: 3px solid #888; border-radius: 10px; padding: 10px; box-sizing: border-box; position: relative; align-items: flex-end; justify-content: center; margin-bottom: 20px; box-shadow: inset 3px 3px 10px rgba(0,0,0,0.1); z-index: 5; overflow: hidden;} 
+        .shear-line-vis { position: absolute; top: 30px; width: 100%; height: 2px; background: rgba(200, 0, 0, 0.6); z-index: 10; } 
+        .pin-chamber { width: 30px; height: 100%; background: #ccc; border-left: 1px solid #aaa; border-right: 1px solid #aaa; position: relative; overflow: hidden;} 
+        .pin { width: 100%; height: 40px; background: linear-gradient(to right, #999, #eee, #999); position: absolute; bottom: 0; border-radius: 3px 3px 0 0; } 
+        .pin.set { background: linear-gradient(to right, #009900, #33cc33, #009900); bottom: 48px !important; }
+        
+        /* L5 OSC */ 
+        .osc-canvas { width: 100%; height: 120px; background: #f5f5f5; border: 2px solid #aaa; border-radius: 5px; margin-bottom: 20px; box-shadow: inset 2px 2px 5px rgba(0,0,0,0.1); } 
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; margin-bottom: 15px; } 
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 25px; width: 15px; border-radius: 3px; background: #666; cursor: pointer; border: 1px solid #333; } 
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 8px; cursor: pointer; background: #ccc; border-radius: 4px; border: 1px solid #999; box-shadow: inset 1px 1px 3px rgba(0,0,0,0.2);}
+        
+        /* L6 BINARY */ 
+        .bin-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; margin-bottom: 20px; } 
+        .bin-btn { background: #eee; color: #666; border: 2px solid #ccc; padding: 15px 0; font-size: 24px; font-family: monospace; border-radius: 8px; font-weight: bold; cursor: pointer; } 
+        .bin-btn.active { color: #006600; border-color: #009900; background: #ccffcc; } 
+        .bin-labels { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; text-align: center; color: #444; font-size: 10px; margin-bottom: 5px; font-weight: bold;}
+        
+        /* L7 WIRES (WEISSE STRICHE ENTFERNT -> Platte, matte Kabel) */ 
+        .wires-container { width: 100%; display: flex; flex-direction: column; gap: 8px; margin: 10px 0; } 
+        .wire-box { position: relative; width: 100%; height: 25px; background: #b0b0b0; display: flex; align-items: center; border-radius: 5px; box-shadow: inset 2px 2px 6px rgba(0,0,0,0.4); cursor: pointer; border: 1px solid #888;} 
+        
+        /* Hier wurde border-top und border-bottom entfernt für den matten Look ohne weiße Striche */
+        .wire { width: 100%; height: 12px; border-radius: 3px; transition: opacity 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.3);} 
+        
+        .wire.red { background: #d32f2f; } 
+        .wire.blue { background: #1976d2; } 
+        .wire.green { background: #388e3c; } 
+        .wire.yellow { background: #fbc02d; } 
+        .wire.black { background: #222; } 
+        .wire.orange { background: #f57c00; } 
+        .wire.purple { background: #7b1fa2; } 
+        .wire.cut { opacity: 0; pointer-events: none; } 
+        .wire-connector { position: absolute; width: 15px; height: 35px; background: #aaa; border-radius: 3px; border: 1px solid #777;} 
+        .wire-connector.left { left: -5px; } .wire-connector.right { right: -5px; }
+        
+        /* L8 CORE OVERRIDE (NEUES LEVEL) */
+        .matrix-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; margin-bottom: 20px; }
+        .matrix-btn { height: 75px; background: #700; border: 3px solid #400; border-radius: 8px; cursor: pointer; box-shadow: inset 3px 3px 6px rgba(0,0,0,0.5), 0 2px 5px rgba(0,0,0,0.3); transition: all 0.2s;}
+        .matrix-btn.on { background: #0b0; border-color: #050; box-shadow: 0 0 15px #0f0, inset 3px 3px 6px rgba(255,255,255,0.4); }
+
+        #boot-screen { cursor: pointer; text-align: center; } 
+        .blinking { animation: blink 1.2s infinite; } 
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <!-- BOOT SCREEN -->
+    <div id="boot-screen" class="screen active" onclick="initSystem()">
+        <img src="Avatar.jpg" class="boot-logo" alt="Logo" onerror="this.style.display='none'">
+        <h1 style="color: #222; font-size: 32px; margin-bottom: 5px;">DIE PANZERKNACKER</h1>
+        <h2 style="color: #555; font-size: 16px; letter-spacing: 2px; margin-top: 0; text-shadow: none;">BY VERSTECKULES</h2>
+        <p class="blinking" style="color: #444; font-size: 18px; font-weight: bold; margin-top: 30px;">[ TAP TO START ]</p>
+    </div>
+
+    <!-- LEVEL 1 -->
+    <div id="level-1" class="screen">
+        <h2>FIREWALL 1</h2>
+        <div class="game-area">
+            <div class="vault-panel" id="vault-1">
+                <div class="lcd" id="lcd-1">000°</div>
+                <div class="lcd-sub" id="l1-count">[ 0 / 4 GESTECKT ]</div>
+                <div class="dial-container">
+                    <div class="tick-marks"></div>
+                    <div class="dial-label label-0">0</div><div class="dial-label label-90">90</div><div class="dial-label label-180">180</div><div class="dial-label label-270">270</div>
+                    <div class="dial-outer"><div class="dial-inner" id="dial"></div></div>
+                </div>
+                <div class="l1-grid">
+                    <button class="btn btn-up" onclick="l1_set()">SET</button>
+                    <button class="btn btn-left" onclick="l1_rotate(-10)">⟲</button>
+                    <button class="btn btn-right" onclick="l1_rotate(10)">⟳</button>
+                    <button class="btn btn-down" onclick="l1_reset()">RST</button>
+                    <button class="btn btn-open" onclick="l1_open()">OPEN</button>
+                </div>
+            </div>
+            <div class="note-paper" style="transform: rotate(3deg);">
+                <h3>Notiz 1</h3>
+                <p>Richtung beachten!</p>
+                <p>⟲ auf 260°<br>⟳ auf 30°<br>⟲ auf 180°<br>⟳ auf 90°</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- LEVEL 2 -->
+    <div id="level-2" class="screen">
+        <h2>FIREWALL 2</h2>
+        <div class="game-area">
+            <div class="vault-panel" id="vault-2">
+                <div class="lcd" id="lcd-2">----</div>
+                <div class="lcd-log" id="log-2">[ MASTERMIND ]</div>
+                <div class="numpad">
+                    <button class="btn" onclick="l2_press(1)">1</button><button class="btn" onclick="l2_press(2)">2</button><button class="btn" onclick="l2_press(3)">3</button>
+                    <button class="btn" onclick="l2_press(4)">4</button><button class="btn" onclick="l2_press(5)">5</button><button class="btn" onclick="l2_press(6)">6</button>
+                    <button class="btn" onclick="l2_press(7)">7</button><button class="btn" onclick="l2_press(8)">8</button><button class="btn" onclick="l2_press(9)">9</button>
+                    <button class="btn" style="color:#a00; background:#ffdddd;" onclick="l2_reset()">RST</button><button class="btn" onclick="l2_press(0)">0</button><button class="btn" style="background:#ddffdd; color:#060;" onclick="l2_submit()">OK</button>
+                </div>
+            </div>
+            <div class="note-paper" style="transform: rotate(-2deg);"><h3>Notiz 2</h3><p>Finde den 4-Code!</p><p style="font-size: 13px;">🟢 = Richtige Zahl & Ort<br>🟡 = Richtige Zahl, falscher Ort</p></div>
+        </div>
+    </div>
+
+    <!-- LEVEL 3 -->
+    <div id="level-3" class="screen">
+        <h2>FIREWALL 3</h2>
+        <div class="game-area">
+            <div class="vault-panel" id="vault-3">
+                <div class="lcd" id="lcd-3">SYNC</div>
+                <div class="led-indicators"><div class="led" id="l3-1"></div><div class="led" id="l3-2"></div><div class="led" id="l3-3"></div><div class="led" id="l3-4"></div><div class="led" id="l3-5"></div></div>
+                <div class="timing-container"><div class="target-zone"></div><div class="scanner" id="scanner"></div></div>
+                <div class="control-row"><button class="btn" style="background:#ddffdd; color:#060;" onclick="l3_sync()">GRÜN DRÜCKEN</button><button class="btn" style="flex:0 0 80px; color:#a00; background:#ffdddd;" onclick="l3_reset()">RST</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LEVEL 4 -->
+    <div id="level-4" class="screen">
+        <h2>FIREWALL 4</h2>
+        <div class="game-area">
+            <div class="vault-panel" id="vault-4">
+                <div class="lcd" id="lcd-4">PICK</div>
+                <div class="lock-cylinder">
+                    <div class="shear-line-vis"></div>
+                    <div class="pin-chamber"><div class="pin" id="pin-1"></div></div>
+                    <div class="pin-chamber"><div class="pin" id="pin-2"></div></div>
+                    <div class="pin-chamber"><div class="pin" id="pin-3"></div></div>
+                    <div class="pin-chamber"><div class="pin" id="pin-4"></div></div>
+                </div>
+                <div id="l4-normal" style="width:100%; display:flex; gap:10px;">
+                    <button class="btn" style="background:#ffeb3b; border-color:#fbc02d;" onclick="l4_trySet()">STIFT SETZEN</button><button class="btn" style="flex:0 0 80px; color:#a00; background:#ffdddd;" onclick="l4_reset()">RST</button>
+                </div>
+                <button class="btn" id="l4-turn" style="display:none; background:#ddffdd; color:#060;" onclick="l4_turn()">ZYLINDER DREHEN 🔑</button>
+            </div>
+            <div class="note-paper" style="transform: rotate(2deg);"><h3>Notiz 4</h3><p style="font-size: 14px;">Drücke, wenn der Stift im roten Bereich ist. Ein Fehler und alle fallen runter.</p></div>
+        </div>
+    </div>
+
+    <!-- LEVEL 5 -->
+    <div id="level-5" class="screen">
+        <h2>FIREWALL 5</h2>
+        <div class="game-area">
+            <div class="vault-panel" id="vault-5">
+                <div class="lcd" id="lcd-5">TUNING</div>
+                <canvas id="osc-canvas" class="osc-canvas" width="280" height="120"></canvas>
+                <input type="range" id="osc-f" min="10" max="100" value="50">
+                <input type="range" id="osc-a" min="10" max="50" value="10">
+            </div>
+            <div class="note-paper" style="transform: rotate(-1deg);"><h3>Notiz 5</h3><p>Signalüberlagerung.</p><p style="font-size: 13px;">Bewege die Regler, bis die grüne Welle exakt über der roten Welle liegt. Halte es stabil!</p></div>
+        </div>
+    </div>
+
+    <!-- LEVEL 6 -->
+    <div id="level-6" class="screen">
+        <h2>FIREWALL 6</h2>
+        <div class="game-area">
+            <div class="vault-panel" id="vault-6">
+                <div class="lcd" id="lcd-6">000</div>
+                <div class="lcd-sub" id="l6-status">[ 1 / 3 ]</div>
+                <div class="bin-labels"><span>128</span><span>64</span><span>32</span><span>16</span></div>
+                <div class="bin-grid"><button class="bin-btn" onclick="l6_tog(0)">0</button><button class="bin-btn" onclick="l6_tog(1)">0</button><button class="bin-btn" onclick="l6_tog(2)">0</button><button class="bin-btn" onclick="l6_tog(3)">0</button></div>
+                <div class="bin-labels"><span>8</span><span>4</span><span>2</span><span>1</span></div>
+                <div class="bin-grid"><button class="bin-btn" onclick="l6_tog(4)">0</button><button class="bin-btn" onclick="l6_tog(5)">0</button><button class="bin-btn" onclick="l6_tog(6)">0</button><button class="bin-btn" onclick="l6_tog(7)">0</button></div>
+                <button class="btn" style="background:#ddffdd; color:#060;" onclick="l6_submit()">TRANSMIT</button>
+            </div>
+            <div class="note-paper" style="transform: rotate(2deg);"><h3>Notiz 6</h3><p>8-Bit Architektur</p><p style="font-size: 13px;">Wandle die Zahl auf dem Display in Binärcode um (Schalter an = 1, aus = 0).</p></div>
+        </div>
+    </div>
+
+    <!-- LEVEL 7 -->
+    <div id="level-7" class="screen">
+        <h2>FIREWALL 7</h2>
+        <div class="game-area">
+            <div class="vault-panel" id="vault-7">
+                <div class="lcd" id="lcd-7">CABLES</div>
+                <div class="wires-container" id="wire-wrap">
+                    <div class="wire-box" onclick="l7_cut('red', this)"><div class="wire-connector left"></div><div class="wire red"></div><div class="wire-connector right"></div></div>
+                    <div class="wire-box" onclick="l7_cut('blue', this)"><div class="wire-connector left"></div><div class="wire blue"></div><div class="wire-connector right"></div></div>
+                    <div class="wire-box" onclick="l7_cut('green', this)"><div class="wire-connector left"></div><div class="wire green"></div><div class="wire-connector right"></div></div>
+                    <div class="wire-box" onclick="l7_cut('yellow', this)"><div class="wire-connector left"></div><div class="wire yellow"></div><div class="wire-connector right"></div></div>
+                    <div class="wire-box" onclick="l7_cut('black', this)"><div class="wire-connector left"></div><div class="wire black"></div><div class="wire-connector right"></div></div>
+                    <div class="wire-box" onclick="l7_cut('orange', this)"><div class="wire-connector left"></div><div class="wire orange"></div><div class="wire-connector right"></div></div>
+                    <div class="wire-box" onclick="l7_cut('purple', this)"><div class="wire-connector left"></div><div class="wire purple"></div><div class="wire-connector right"></div></div>
+                </div>
+                <button class="btn" style="color:#a00; background:#ffdddd; margin-top:10px;" onclick="l7_init()">RST</button>
+            </div>
+            <div class="note-paper" style="transform: rotate(-3deg); width: 260px;"><h3>Protokoll</h3><p style="font-size: 13px; line-height: 1.4;">Schneide sie in der richtigen Reihenfolge:<br>1. Grün ist exakt an Position 3.<br>2. Lila wird als letztes gekappt.<br>3. Rot ist weder der 1. noch der letzte Schnitt.<br>4. Orange folgt unmittelbar nach Rot.<br>5. Schwarz wird genau 2 Schritte vor Blau geschnitten.<br>6. Gelb wird noch vor Rot durchtrennt.</p></div>
+        </div>
+    </div>
+
+    <!-- LEVEL 8 (NEU: MATRIX / CORE OVERRIDE) -->
+    <div id="level-8" class="screen">
+        <h2>MASTER LOCK</h2>
+        <div class="game-area">
+            <div class="vault-panel" id="vault-8">
+                <div class="lcd" id="lcd-8">CORE</div>
+                <div class="matrix-grid">
+                    <button class="matrix-btn" onclick="l8_tog(0)" id="m8-0"></button>
+                    <button class="matrix-btn" onclick="l8_tog(1)" id="m8-1"></button>
+                    <button class="matrix-btn" onclick="l8_tog(2)" id="m8-2"></button>
+                    <button class="matrix-btn" onclick="l8_tog(3)" id="m8-3"></button>
+                    <button class="matrix-btn" onclick="l8_tog(4)" id="m8-4"></button>
+                    <button class="matrix-btn" onclick="l8_tog(5)" id="m8-5"></button>
+                    <button class="matrix-btn" onclick="l8_tog(6)" id="m8-6"></button>
+                    <button class="matrix-btn" onclick="l8_tog(7)" id="m8-7"></button>
+                    <button class="matrix-btn" onclick="l8_tog(8)" id="m8-8"></button>
+                </div>
+                <button class="btn" style="color:#a00; background:#ffdddd;" onclick="l8_init()">RST</button>
+            </div>
+            <div class="note-paper" style="transform: rotate(2deg); width: 250px;">
+                <h3>Notiz 8</h3>
+                <p>Der Systemkern.</p>
+                <p style="font-size: 13px;">Jeder Schalter beeinflusst auch alle seine direkten horizontalen und vertikalen Nachbarn.<br><br>Bringe alle 9 Module online (Grün), um den Safe endgültig zu knacken.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- FINAL SCREEN -->
+    <div id="final-screen" class="screen">
+        <h1 style="color:#006600; font-size: 38px;">ACCESS GRANTED</h1>
+        <div style="background: #fff; padding: 20px; border: 2px solid #ccc; border-radius: 10px; box-shadow: 5px 5px 15px rgba(0,0,0,0.1); margin-top: 20px;">
+            <div style="color:#222; font-size:24px; font-weight: bold; font-family: monospace;" id="final-coords"></div>
+        </div>
+    </div>
+
+    <script>
+        const SEC_L1 = "MjYwTCwzMFIsMTgwTCw5MFI="; const SEC_L2 = "NywzLDksMg=="; const SEC_L6 = [170, 105, 204]; const SEC_L7 = "eWVsbG93LGJsYWNrLGdyZWVuLGJsdWUscmVkLG9yYW5nZSxwdXJwbGU="; const SEC_FIN = "TiA1MF4gMTcuODYwNiBFIDAxMV4gNTcuNzA0Ng==";
+        
+        let audioCtx;
+        function initSystem(){ 
+            if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); 
+            switchLevel('boot-screen', 'level-1'); 
+        }
+        function playTone(f, t, d){ if(!audioCtx) return; let o = audioCtx.createOscillator(); let g = audioCtx.createGain(); o.type=t; o.frequency.value=f; o.connect(g); g.connect(audioCtx.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime+d); o.stop(audioCtx.currentTime+d); }
+        const sndS=()=>playTone(800,'sine',0.1); const sndE=()=>playTone(150,'sawtooth',0.4); 
+        function switchLevel(h, s){ document.getElementById(h).classList.remove('active'); document.getElementById(s).classList.add('active'); }
+        
+        /* L1 */
+        let l1_in=[], l1_d=0, l1_ld='';
+        function l1_rotate(a){ l1_ld=a<0?'L':'R'; l1_d=(l1_d+a+360)%360; document.documentElement.style.setProperty('--dial-rotation',l1_d+'deg'); document.getElementById('lcd-1').innerText=l1_d.toString().padStart(3,'0')+'°'; }
+        function l1_set(){ if(l1_in.length<4 && l1_ld!==''){ l1_in.push(l1_d+l1_ld); document.getElementById('l1-count').innerText='[ '+l1_in.length+' / 4 GESTECKT ]'; playTone(1200,'sine',0.1); } }
+        function l1_reset(){ l1_in=[]; l1_d=0; l1_ld=''; l1_rotate(0); document.getElementById('l1-count').innerText='[ 0 / 4 GESTECKT ]'; }
+        function l1_open(){ if(btoa(l1_in.join(','))===SEC_L1){ sndS(); switchLevel('level-1','level-2'); } else { l1_reset(); let l=document.getElementById('lcd-1'); l.innerText='ERR'; setTimeout(()=>l.innerText='000°',800); sndE(); } }
+
+        /* L2 */
+        let l2_in=[], l2_lock=false;
+        function l2_press(n){ if(l2_lock || l2_in.length>=4) return; l2_in.push(n); document.getElementById('lcd-2').innerText=l2_in.join('').padEnd(4,'-'); }
+        function l2_reset(){ if(l2_lock) return; l2_in=[]; document.getElementById('lcd-2').innerText='----'; }
+        function l2_submit(){ 
+            if(l2_lock || l2_in.length!==4) return;
+            if(btoa(l2_in.join(','))===SEC_L2){ 
+                sndS(); switchLevel('level-2','level-3'); l3_loop(); 
+            } else { 
+                let e=0, p=0, s=atob(SEC_L2).split(','), i=[...l2_in];
+                for(let x=0;x<4;x++) if(i[x]==s[x]){e++;s[x]=null;i[x]=null;}
+                for(let x=0;x<4;x++) if(i[x]!==null){let idx=s.indexOf(i[x].toString()); if(idx!==-1){p++;s[idx]=null;}}
+                let fb=''; for(let x=0;x<e;x++)fb+='🟢'; for(let x=0;x<p;x++)fb+='🟡'; if(fb==='')fb='❌';
+                let log=document.getElementById('log-2');
+                log.innerHTML+='<div>['+l2_in.join('')+'] '+fb+'</div>';
+                log.scrollTop=999;
+                l2_lock=true; document.getElementById('lcd-2').innerText='ERR'; sndE();
+                setTimeout(()=>{l2_in=[]; document.getElementById('lcd-2').innerText='----'; l2_lock=false;},800);
+            } 
+        }
+
+        /* L3 */
+        let l3_p=0, l3_dir=1, l3_s=0, l3_act=false, l3_req;
+        function l3_loop(){ 
+            l3_act=true; cancelAnimationFrame(l3_req);
+            l3_req = requestAnimationFrame(function frame(){ 
+                if(!l3_act) return; l3_p+=1.8*l3_dir; 
+                if(l3_p>95||l3_p<0) l3_dir*=-1; 
+                document.getElementById('scanner').style.left=l3_p+'%'; 
+                l3_req = requestAnimationFrame(frame); 
+            }); 
+        }
+        function l3_sync(){ 
+            if(l3_p>42&&l3_p<58){ 
+                l3_s++; document.getElementById('l3-'+l3_s).classList.add('on'); playTone(1200,'sine',0.1); 
+                if(l3_s===5){ l3_act=false; sndS(); switchLevel('level-3','level-4'); l4_loop(); } 
+            } else l3_reset(); 
+        }
+        function l3_reset(){ l3_s=0; document.querySelectorAll('#level-3 .led').forEach(l=>l.classList.remove('on')); sndE(); }
+
+        /* L4 */
+        let l4_p=1, l4_h=0, l4_dir=1, l4_act=false, l4_req;
+        function l4_loop(){ 
+            l4_act=true; cancelAnimationFrame(l4_req);
+            l4_req = requestAnimationFrame(function frame(){ 
+                if(!l4_act) return; l4_h+=1.2*l4_dir; 
+                if(l4_h>80||l4_h<0) l4_dir*=-1; 
+                document.getElementById('pin-'+l4_p).style.bottom=l4_h+'px'; 
+                l4_req = requestAnimationFrame(frame); 
+            }); 
+        }
+        function l4_trySet(){ 
+            if(l4_h>40&&l4_h<=75){ 
+                document.getElementById('pin-'+l4_p).classList.add('set'); playTone(2000,'sine',0.05); l4_p++; l4_h=0; 
+                if(l4_p>4){ l4_act=false; document.getElementById('l4-normal').style.display='none'; document.getElementById('l4-turn').style.display='block'; } 
+            } else l4_reset(); 
+        }
+        function l4_reset(){ l4_p=1; l4_h=0; document.querySelectorAll('.pin').forEach(p=>p.classList.remove('set')); sndE(); }
+        function l4_turn(){ sndS(); switchLevel('level-4','level-5'); l5_loop(); }
+
+        /* L5 */
+        let l5_act=false, l5_ph=0, l5_syn=0, l5_req;
+        function l5_loop(){ 
+            l5_act=true; let c=document.getElementById('osc-canvas'), x=c.getContext('2d');
+            cancelAnimationFrame(l5_req);
+            l5_req = requestAnimationFrame(function frame(){ 
+                if(!l5_act) return; x.clearRect(0,0,280,120); l5_ph+=0.04;
+                let f=document.getElementById('osc-f').value/1000, a=document.getElementById('osc-a').value;
+                x.beginPath(); x.strokeStyle='rgba(200,0,0,0.7)'; x.lineWidth=2; for(let i=0;i<280;i+=2) x.lineTo(i,60+Math.sin(i*0.04+l5_ph)*35); x.stroke();
+                x.beginPath(); x.strokeStyle='rgba(0,150,0,0.9)'; x.lineWidth=2; for(let i=0;i<280;i+=2) x.lineTo(i,60+Math.sin(i*f+l5_ph)*a); x.stroke();
+                if(Math.abs(f-0.04)<0.005 && Math.abs(a-35)<4){ l5_syn++; if(l5_syn>100){ l5_act=false; sndS(); switchLevel('level-5','level-6'); l6_init(); } } else l5_syn=0;
+                l5_req = requestAnimationFrame(frame);
+            });
+        }
+
+        /* L6 */
+        let l6_s=0, l6_b=[0,0,0,0,0,0,0,0];
+        function l6_init(){ document.getElementById('lcd-6').innerText=SEC_L6[l6_s]; document.getElementById('l6-status').innerText='[ '+(l6_s+1)+' / 3 ]'; }
+        function l6_tog(i){ l6_b[i]=l6_b[i]?0:1; let btns=document.querySelectorAll('.bin-btn'); btns[i].innerText=l6_b[i]; btns[i].classList.toggle('active'); }
+        function l6_submit(){ let sum=0; l6_b.forEach((b,i)=>sum+=b?Math.pow(2,7-i):0); if(sum===SEC_L6[l6_s]){ l6_s++; l6_b=[0,0,0,0,0,0,0,0]; document.querySelectorAll('.bin-btn').forEach(b=>{b.innerText='0';b.classList.remove('active')}); if(l6_s>2){ sndS(); switchLevel('level-6','level-7'); l7_init(); } else l6_init(); } else { l6_s=0; l6_init(); sndE(); } }
+
+        /* L7 */
+        let l7_in=[];
+        function l7_init(){ 
+            l7_in=[]; 
+            document.querySelectorAll('.wire').forEach(w => w.classList.remove('cut')); 
+        }
+        function l7_cut(c, e){ 
+            let wire = e.querySelector('.wire');
+            if(!wire.classList.contains('cut')){ 
+                playTone(1500, 'triangle', 0.1); 
+                wire.classList.add('cut'); 
+                l7_in.push(c); 
+                if(l7_in.length === 7){ 
+                    if(btoa(l7_in.join(',')) === SEC_L7){ 
+                        switchLevel('level-7','level-8'); 
+                        l8_init();
+                        sndS(); 
+                    } else { 
+                        sndE(); 
+                        setTimeout(l7_init, 800); 
+                    } 
+                } 
+            } 
+        }
+
+        /* L8 (NEU: CORE MATRIX) */
+        let l8_state = [];
+        // Die Startkombination. Alle Module sind offline (0). 
+        // Lösung: Man muss die Ecken und die Mitte drücken (Ein X-Muster).
+        const l8_start = [0,0,0, 0,0,0, 0,0,0]; 
+        
+        function l8_init() {
+            l8_state = [...l8_start];
+            l8_render();
+        }
+        function l8_render() {
+            for(let i=0; i<9; i++) {
+                let btn = document.getElementById('m8-'+i);
+                if(l8_state[i]) btn.classList.add('on');
+                else btn.classList.remove('on');
+            }
+        }
+        function l8_tog(i) {
+            playTone(1800, 'sine', 0.05);
+            let t = [i]; // Der Schalter selbst
+            if(i % 3 !== 0) t.push(i-1); // Links
+            if(i % 3 !== 2) t.push(i+1); // Rechts
+            if(i >= 3) t.push(i-3); // Oben
+            if(i <= 5) t.push(i+3); // Unten
+            
+            // Schalter und Nachbarn invertieren
+            t.forEach(idx => l8_state[idx] = l8_state[idx] === 1 ? 0 : 1);
+            l8_render();
+            
+            // Wenn alle 9 auf "1" (Grün) stehen -> GEWONNEN!
+            if(l8_state.every(x => x === 1)) {
+                setTimeout(() => {
+                    document.getElementById('final-coords').innerText = atob(SEC_FIN).replace(/\^/g,'°'); 
+                    switchLevel('level-8','final-screen'); 
+                    sndS(); 
+                }, 400);
+            }
+        }
+    </script>
+</body>
+</html>
